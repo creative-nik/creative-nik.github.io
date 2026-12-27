@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тестови за 4. одделение</title>
+<link rel="stylesheet" href="lib/stil.css">
+<style>
+.subjects { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 18px; margin-top: 32px; }
+.subj { text-align: left; background: var(--sbg); border: 2px solid var(--s); border-radius: 14px; padding: 26px 24px; min-height: 190px; display: flex; flex-direction: column; gap: 6px; }
+.subj strong { font-size: 30px; font-weight: 850; line-height: 1.1; color: var(--s); }
+.subj span { color: var(--ink); }
+.subj em { margin-top: auto; font-style: normal; font-weight: 750; color: var(--s); text-decoration: underline; text-underline-offset: 4px; }
+.subj:hover { background: var(--sheet); }
+.resume { margin-top: 24px; padding: 16px 20px; display: flex; gap: 12px 20px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.lessons { margin-top: 22px; overflow: hidden; }
+.lessons label { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.lessons label:last-child { border-bottom: 0; }
+.lessons label:hover, .lessons label:has(:checked) { background: var(--sbg); }
+.lessons .all { font-weight: 800; }
+.lessons .tema { background: var(--s); color: #fff; font-weight: 800; line-height: 1.25; }
+.lessons .tema:hover, .lessons .tema:has(:checked) { background: var(--s); }
+.lessons .tema input { appearance: none; -webkit-appearance: none; margin: 0; border: 2px solid #fff; border-radius: 5px; display: grid; place-items: center; font-weight: 850; line-height: 1; color: var(--s); }
+.lessons .tema input:checked, .lessons .tema input:indeterminate { background: #fff; }
+.lessons .tema input:checked::after { content: "✓"; }
+.lessons .tema input:indeterminate::after { content: ""; width: 12px; height: 4px; background: var(--s); }
+.lessons .tema .small { color: #fff; white-space: nowrap; }
+.lessons input, .opt input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--s); }
+.lessons b { font-weight: 700; display: block; line-height: 1.25; }
+.last { font-weight: 750; white-space: nowrap; }
+.setup { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: end; margin: 24px 0; }
+.setup select { display: block; margin-top: 4px; min-height: 50px; padding: 8px 14px; border: 2px solid var(--line); border-radius: 10px; background: #fff; font-weight: 700; }
+.opt { display: flex; gap: 10px; align-items: center; min-height: 50px; }
+.head { padding: 22px 24px; }
+.head h1 { font-size: clamp(26px, 4.5vw, 36px); color: var(--s); }
+.fields { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 16px; }
+.fields label { flex: 1 1 260px; display: flex; gap: 10px; align-items: baseline; }
+.fields input { flex: 1; min-width: 0; border: 0; border-bottom: 2px solid var(--line); padding: 4px 2px; font-weight: 700; color: var(--pen); background: none; border-radius: 0; }
+.bar { position: sticky; top: 0; z-index: 3; background: var(--sheet); border: 1px solid var(--line); border-radius: 0 0 12px 12px; border-top: 0; padding: 10px 18px; display: flex; align-items: center; gap: 16px; }
+.bar progress { flex: 1; height: 10px; appearance: none; border: 0; border-radius: 6px; overflow: hidden; background: var(--grid); }
+.bar progress::-webkit-progress-bar { background: var(--grid); }
+.bar progress::-webkit-progress-value { background: var(--s); }
+.bar progress::-moz-progress-bar { background: var(--s); }
+.q { margin-top: 16px; padding: 20px 22px; border: 1px solid var(--line); scroll-margin-top: 70px; }
+.q.todo { border-color: var(--bad); }
+.q legend { float: left; width: 100%; font-weight: 750; font-size: 21px; line-height: 1.3; margin-bottom: 8px; }
+.q legend + * { clear: both; }
+.o { display: flex; gap: 14px; align-items: center; padding: 7px 8px; min-height: 48px; border-radius: 8px; cursor: pointer; }
+.o:hover { background: var(--sbg); }
+.o input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.o i { flex: none; position: relative; width: 38px; height: 38px; display: grid; place-items: center; font-style: normal; font-weight: 750; }
+.o svg { position: absolute; inset: -3px; width: 44px; height: 44px; fill: none; stroke: var(--pen); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 130; stroke-dashoffset: 130; }
+.o input:checked + i svg { stroke-dashoffset: 0; transition: stroke-dashoffset .28s ease-out; }
+.o input:checked ~ span { font-weight: 700; }
+.o:has(:focus-visible) { outline: 3px solid var(--s); }
+.done .o { cursor: default; }
+.done .o:hover { background: none; }
+.q.good { border: 3px solid var(--ok); background: var(--okbg); }
+.q.bad { border: 3px solid var(--bad); background: var(--badbg); }
+.mark { display: inline-block; margin-bottom: 8px; padding: 3px 14px; border-radius: 20px; color: #fff; font-weight: 750; font-size: 16px; }
+.good .mark { background: var(--ok); } .bad .mark { background: var(--bad); }
+.done .o span { font-weight: 500; }
+.done .o.right, .done .o.right:hover { background: var(--ok); color: #fff; }
+.done .o.wrong, .done .o.wrong:hover { background: var(--bad); color: #fff; }
+.done .o.right span, .done .o.wrong span { font-weight: 750; }
+.done .o + .o { margin-top: 4px; }
+.o u { margin-left: auto; text-decoration: none; font-weight: 750; font-size: 16px; text-align: right; }
+.done .o svg { stroke: #fff; }
+.q, .q * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.src { margin-top: 8px; }
+.end { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.warn { margin-top: 20px; padding: 18px 20px; border: 2px solid var(--bad); border-radius: 12px; background: var(--badbg); }
+.warn div { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.score { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: baseline; margin-top: 14px; }
+.score b { font-size: 64px; font-weight: 850; line-height: 1; font-variant-numeric: tabular-nums; }
+.score span { font-size: 24px; font-weight: 700; }
+table { width: 100%; border-collapse: collapse; margin-top: 18px; }
+td, th { text-align: left; padding: 8px 0; border-top: 1px solid var(--line); }
+td:last-child, th:last-child { text-align: right; white-space: nowrap; font-weight: 750; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { main { padding-top: 20px; } .q { padding: 16px 14px; } .lessons label { padding: 12px 14px; } .end .btn { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+@media print { body { background: none; font-size: 12pt; } .bar, .end, .noprint { display: none !important; } main { padding: 0; width: 100%; } .q { break-inside: avoid; padding: 8px 10px; } .o { min-height: 0; padding: 2px 4px; } .q legend { font-size: 13pt; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="prasanja.js"></script>
+<script>
+"use strict";
+const app = document.getElementById("app"), $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+const AB = ["А", "Б", "В", "Г"], pl = (n) => (n % 10 === 1 && n % 100 !== 11 ? "прашање" : "прашања");
+const COL = [["#1a7a45", "#e9f5ed"], ["#a8480f", "#fcf0e6"], ["#1f4fd1", "#e9effd"], ["#7a2f8f", "#f6ecf9"], ["#0b6e7f", "#e5f4f6"]];
+const mem = { get(k) { try { return JSON.parse(localStorage.getItem("test4s-" + k)); } catch (e) { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem("test4s-" + k) : localStorage.setItem("test4s-" + k, JSON.stringify(v)); } catch (e) {} } };
+const B = (window.BAZA && window.BAZA.predmeti) || [];
+const lid = (s, l) => s.ime + "|" + l.ime;
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const page = (r) => (r ? "Учебник, стр. " + r : "");
+const MES = ["јануари", "февруари", "март", "април", "мај", "јуни", "јули", "август", "септември", "октомври", "ноември", "декември"];
+const today = () => { const d = new Date(); return `${d.getDate()} ${MES[d.getMonth()]} ${d.getFullYear()}`; };
+let T = null;   // the test being taken: { s, title, qs: [{p,o,t,l,r}], a: [], name }
+
+function paint(html, si) {
+  const c = COL[(si == null ? 2 : si) % COL.length];
+  document.documentElement.style.setProperty("--s", c[0]); document.documentElement.style.setProperty("--sbg", c[1]);
+  app.innerHTML = html; window.scrollTo(0, 0);
+}
+
+/* 1 — subject */
+function home() {
+  const cur = mem.get("tek"), old = cur && cur.qs && cur.qs.length ? cur : null;
+  paint(`<h1>Тестови за 4. одделение</h1><p class="lead">Избери предмет, потоа означи ги лекциите што сакаш да ги вежбаш.</p>
+    ${old ? `<div class="sheet resume"><div><b>Имаш незавршен тест</b><div class="small">${esc(old.title)} · одговорено ${old.a.filter((x) => x != null).length} од ${old.qs.length}</div></div><div><button class="btn" id="cont">Продолжи</button></div></div>` : ""}
+    <div class="subjects">${B.map((s, i) => { const n = s.lekcii.reduce((x, l) => x + l.prasanja.length, 0), c = COL[i % COL.length];
+      return `<button class="subj" data-i="${i}" style="--s:${c[0]};--sbg:${c[1]}"><strong>${esc(s.ime)}</strong><span>${s.lekcii.length} ${s.lekcii.length === 1 ? "лекција" : "лекции"}, ${n} ${pl(n)}</span><em>Избери лекции</em></button>`; }).join("")}</div>
+    ${B.length ? "" : '<p class="lead">Базата со прашања не се вчита. Провери дали датотеката prasanja.js е во истата папка.</p>'}`);
+  $$(".subj").forEach((b) => (b.onclick = () => lessons(+b.dataset.i)));
+  if (old) $("#cont").onclick = () => { T = old; test(); };
+}
+
+/* 2 — lessons */
+function lessons(si) {
+  const s = B[si], last = mem.get("rez") || {}, set = mem.get("izbor") || { n: "15", mix: true };
+  paint(`<button class="link" id="back">Назад кон предмети</button><h1>${esc(s.ime)}</h1><p class="lead">Означи една или повеќе лекции, или цела тема.</p>
+    <div class="sheet lessons"><label class="all"><input type="checkbox" id="all"><span>Сите лекции</span><span></span></label>
+    ${s.lekcii.map((l, k) => (l.tema && l.tema !== (s.lekcii[k - 1] || {}).tema ? `<label class="tema"><input type="checkbox" class="t" value="${esc(l.tema)}"><span>${esc(l.tema)}</span><span class="small">цела тема</span></label>` : "") + `<label><input type="checkbox" class="l" value="${k}"><span><b>${esc(l.ime)}</b><span class="small">${l.prasanja.length} ${pl(l.prasanja.length)}${l.strani ? ", стр. " + esc(l.strani) : ""}</span></span><span class="last">${last[lid(s, l)] != null ? last[lid(s, l)] + "%" : ""}</span></label>`).join("")}</div>
+    ${s.lekcii.some((l) => last[lid(s, l)] != null) ? '<p class="small" style="margin-top:8px">Процентот е твојот последен резултат од таа лекција.</p>' : ""}
+    <div class="setup"><label>Број на прашања<select id="n">${["10", "15", "20", "30", "site"].map((v) => `<option value="${v}" ${v === set.n ? "selected" : ""}>${v === "site" ? "Сите" : v}</option>`).join("")}</select></label>
+      <label class="opt"><input type="checkbox" id="mix" ${set.mix ? "checked" : ""}> Измешај ги прашањата</label></div>
+    <button class="btn" id="go" disabled>Означи лекција</button>`, si);
+  const L = $$(".l"), TT = $$(".t"), inT = (t) => L.filter((x) => s.lekcii[+x.value].tema === t.value), sum = () => {
+    const on = L.filter((x) => x.checked), tot = on.reduce((x, c) => x + s.lekcii[+c.value].prasanja.length, 0), n = $("#n").value === "site" ? tot : Math.min(+$("#n").value, tot);
+    $("#all").checked = on.length === L.length; $("#all").indeterminate = on.length > 0 && on.length < L.length;
+    TT.forEach((t) => { const g = inT(t), k = g.filter((x) => x.checked).length; t.checked = k === g.length; t.indeterminate = k > 0 && k < g.length; });
+    $("#go").disabled = !tot; $("#go").textContent = tot ? `Започни тест со ${n} ${pl(n)}` : "Означи лекција"; return { on, n };
+  };
+  $("#back").onclick = home;
+  $("#all").onchange = (e) => { L.forEach((x) => (x.checked = e.target.checked)); sum(); };
+  TT.forEach((t) => (t.onchange = () => { inT(t).forEach((x) => (x.checked = t.checked)); sum(); }));
+  L.forEach((x) => (x.onchange = sum)); $("#n").onchange = sum;
+  $("#go").onclick = () => {
+    const { on, n } = sum(), mix = $("#mix").checked; mem.set("izbor", { n: $("#n").value, mix });
+    // the same share from every chosen lesson
+    const pools = on.map((c) => { const l = s.lekcii[+c.value], k = l.prasanja.map((q, i) => ({ ...q, l: l.ime, r: l.strani, k: +c.value * 1e4 + i })); return n < k.length * on.length ? shuffle(k) : k; });
+    let qs = []; for (let i = 0; qs.length < n; i++) for (const p of shuffle(pools.slice())) if (p[i] && qs.length < n) qs.push(p[i]);
+    mix ? shuffle(qs) : qs.sort((a, b) => a.k - b.k);
+    start(si, on.length === 1 ? s.lekcii[+on[0].value].ime : s.ime, qs);
+  };
+  sum();
+}
+function start(si, title, qs, again) { T = { s: si, title, qs, a: qs.map(() => null), name: mem.get("ime") || "", again: !!again }; test(); }
+
+/* 3 — the test sheet */
+const RING = '<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M30 6C20 1 6 6 4 19c-2 13 9 21 20 20 12-1 19-11 16-21C37 8 27 4 17 7"/></svg>';
+function sheet(q, i, a, done) {
+  return `<fieldset class="sheet q ${done ? "done " + (a === q.t ? "good" : "bad") : ""}" id="q${i}" data-i="${i}"><legend>${done ? `<span class="mark">${a === q.t ? "✓ Точно" : a == null ? "✗ Без одговор" : "✗ Неточно"}</span><br>` : ""}${i + 1}. ${esc(q.p)}</legend><div>${q.o.map((o, k) => {
+    const c = done ? (k === q.t ? "right" : k === a ? "wrong" : "") : "", note = !done ? "" : k === q.t ? (k === a ? "Твој одговор" : "Точен одговор") : k === a ? "Твој одговор" : "";
+    return `<label class="o ${c}"><input type="radio" name="q${i}" value="${k}" ${a === k ? "checked" : ""} ${done ? "disabled" : ""}><i>${RING}${AB[k]}</i><span>${esc(o)}</span>${note ? `<u>${note}</u>` : ""}</label>`; }).join("")}</div>
+    ${done && a !== q.t ? `<p class="small src">${esc(q.l)}${q.r ? " (" + esc(page(q.r)) + ")" : ""}</p>` : ""}</fieldset>`;
+}
+function test() {
+  const n = T.qs.length;
+  paint(`<div class="sheet head"><h1>${esc(T.title)}</h1><div class="fields"><label>Име и презиме <input id="name" maxlength="60" autocomplete="off" value="${esc(T.name)}"></label><span>${today()}</span></div>
+      <p class="small" style="margin-top:14px">Заокружи ја буквата пред точниот одговор. Само еден одговор е точен. Можеш да го смениш одговорот сè додека не го предадеш тестот.</p></div>
+    <div class="bar"><span id="cnt"></span><progress id="pr" max="${n}" value="0" aria-label="Одговорени прашања"></progress></div>
+    <form id="f">${T.qs.map((q, i) => sheet(q, i, T.a[i])).join("")}<div id="w" role="alert"></div>
+    <div class="end"><button class="btn" type="submit">Предај го тестот</button><button class="link" type="button" id="quit">Откажи го тестот</button></div></form>`, T.s);
+  const cnt = () => { const k = T.a.filter((x) => x != null).length; $("#cnt").textContent = `Одговорено ${k} од ${n}`; $("#pr").value = k; mem.set("tek", T); };
+  cnt();
+  $("#name").oninput = (e) => { T.name = e.target.value; mem.set("ime", T.name); mem.set("tek", T); };
+  $("#f").onchange = (e) => { const q = e.target.closest(".q"); if (!q) return; T.a[+q.dataset.i] = +e.target.value; q.classList.remove("todo"); $("#w").innerHTML = ""; cnt(); };
+  const ask = (text, yes, fn, no, fn2) => { $("#w").innerHTML = `<div class="warn"><b>${text}</b><div><button type="button" class="btn" id="y">${yes}</button><button type="button" class="btn alt" id="x">${no}</button></div></div>`; $("#y").onclick = fn; $("#x").onclick = fn2; $("#w").scrollIntoView({ block: "center" }); };
+  $("#f").onsubmit = (e) => {
+    e.preventDefault(); const miss = T.a.map((x, i) => (x == null ? i : -1)).filter((i) => i >= 0);
+    if (!miss.length) return finish();
+    miss.forEach((i) => $("#q" + i).classList.add("todo"));
+    ask(`${miss.length === 1 ? "Едно прашање е" : miss.length + " " + pl(miss.length) + " се"} без одговор: ${miss.slice(0, 12).map((i) => i + 1).join(", ")}${miss.length > 12 ? "…" : ""}`, "Одговори ги", () => { $("#w").innerHTML = ""; $("#q" + miss[0]).scrollIntoView(); }, "Предај вака", finish);
+  };
+  $("#quit").onclick = () => ask("Да се откаже тестот? Одговорите ќе се избришат.", "Продолжи со тестот", () => ($("#w").innerHTML = ""), "Откажи го", () => { mem.set("tek", null); home(); });
+}
+
+/* 4 — result */
+function finish() {
+  const n = T.qs.length, ok = T.qs.filter((q, i) => T.a[i] === q.t).length, by = {};
+  T.qs.forEach((q, i) => { const x = (by[q.l] = by[q.l] || [0, 0]); x[1]++; if (T.a[i] === q.t) x[0]++; });
+  if (!T.again) { const r = mem.get("rez") || {}; Object.entries(by).forEach(([l, x]) => x[1] >= 5 && (r[B[T.s].ime + "|" + l] = Math.round((x[0] / x[1]) * 100))); mem.set("rez", r); }
+  mem.set("tek", null);
+  const wrong = T.qs.filter((q, i) => T.a[i] !== q.t), R = T;
+  paint(`<div class="sheet head"><h1>${esc(R.title)}</h1><p>${R.name ? "<b>" + esc(R.name) + "</b>, " : ""}${today()}</p>
+      <div class="score"><b>${ok} / ${n}</b><span>${Math.round((ok / n) * 100)}% точни одговори</span></div>
+      ${Object.keys(by).length > 1 ? `<table><tr><th>Лекција</th><th>Точни</th></tr>${Object.entries(by).map(([l, x]) => `<tr><td>${esc(l)}</td><td>${x[0]} / ${x[1]}</td></tr>`).join("")}</table>` : ""}</div>
+    <div class="end">${wrong.length ? `<button class="btn" id="again">Повтори ги грешките (${wrong.length})</button>` : ""}<button class="btn ${wrong.length ? "alt" : ""}" id="new">Нов тест</button><button class="btn alt" id="print">Печати</button></div>
+    ${wrong.length && wrong.length < n ? '<label class="opt noprint" style="margin-top:16px"><input type="checkbox" id="only"> Покажи само грешки</label>' : ""}
+    <div id="rev">${R.qs.map((q, i) => sheet(q, i, R.a[i], true)).join("")}</div>`, R.s);
+  if (wrong.length) $("#again").onclick = () => start(R.s, R.title, shuffle(wrong.slice()), true);
+  $("#new").onclick = () => lessons(R.s); $("#print").onclick = () => window.print();
+  if ($("#only")) $("#only").onchange = (e) => $$("#rev .q").forEach((x, i) => (x.hidden = e.target.checked && R.a[i] === R.qs[i].t));
+}
+home();
+</script>
+</body>
+</html>

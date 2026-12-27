@@ -1,0 +1,21 @@
+@font-face { font-family: "Golos Text"; src: url(font-cyr.woff2) format("woff2"); font-weight: 400 900; font-display: swap; unicode-range: U+301, U+400-45F, U+490-491, U+2116; }
+@font-face { font-family: "Golos Text"; src: url(font-lat.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
+:root { --ink: #1d2a44; --soft: #586380; --line: #cfd8e6; --grid: #e6edf6; --paper: #fdfefe; --sheet: #ffffff; --pen: #1f4fd1; --ok: #1a7a45; --okbg: #e5f4ea; --bad: #c2321f; --badbg: #fdebe7; --s: #1f4fd1; --sbg: #e9effd; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { font: 450 18px/1.5 "Golos Text", "Segoe UI", system-ui, sans-serif; color: var(--ink); background-color: var(--paper); background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 24px 24px; min-height: 100vh; }
+main { width: min(860px, 100%); margin: 0 auto; padding: 32px 16px 80px; }
+h1 { font-size: clamp(32px, 6vw, 48px); font-weight: 850; line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; }
+h2 { font-size: 24px; font-weight: 800; line-height: 1.2; }
+p.lead { color: var(--soft); font-size: 20px; margin-top: 8px; max-width: 34em; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--s); outline-offset: 2px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; border: 2px solid var(--s); background: var(--s); color: #fff; font-weight: 750; border-radius: 10px; padding: 10px 24px; text-decoration: none; }
+.btn:hover { filter: brightness(.93); }
+.btn.alt { background: var(--sheet); color: var(--s); }
+.btn:disabled { background: #e7ebf2; border-color: #e7ebf2; color: #6d7790; cursor: not-allowed; filter: none; }
+.link { background: none; border: 0; padding: 10px 0; font-weight: 700; color: var(--s); text-decoration: underline; text-underline-offset: 4px; }
+.sheet { background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; }
+.small { font-size: 16px; color: var(--soft); }
