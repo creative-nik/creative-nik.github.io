@@ -48,11 +48,18 @@
 .o:has(:focus-visible) { outline: 3px solid var(--s); }
 .done .o { cursor: default; }
 .done .o:hover { background: none; }
-.done .o.right, .done .o.right:hover { background: var(--okbg); }
-.done .o.wrong, .done .o.wrong:hover { background: var(--badbg); }
+.q.good { border: 3px solid var(--ok); background: var(--okbg); }
+.q.bad { border: 3px solid var(--bad); background: var(--badbg); }
+.mark { display: inline-block; margin-bottom: 8px; padding: 3px 14px; border-radius: 20px; color: #fff; font-weight: 750; font-size: 16px; }
+.good .mark { background: var(--ok); } .bad .mark { background: var(--bad); }
+.done .o span { font-weight: 500; }
+.done .o.right, .done .o.right:hover { background: var(--ok); color: #fff; }
+.done .o.wrong, .done .o.wrong:hover { background: var(--bad); color: #fff; }
+.done .o.right span, .done .o.wrong span { font-weight: 750; }
+.done .o + .o { margin-top: 4px; }
 .o u { margin-left: auto; text-decoration: none; font-weight: 750; font-size: 16px; text-align: right; }
-.right u { color: var(--ok); } .wrong u { color: var(--bad); }
-.wrong svg { stroke: var(--bad); }
+.done .o svg { stroke: #fff; }
+.q, .q * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .src { margin-top: 8px; }
 .end { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
 .warn { margin-top: 20px; padding: 18px 20px; border: 2px solid var(--bad); border-radius: 12px; background: var(--badbg); }
@@ -65,7 +72,7 @@ td, th { text-align: left; padding: 8px 0; border-top: 1px solid var(--line); }
 td:last-child, th:last-child { text-align: right; white-space: nowrap; font-weight: 750; font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) { main { padding-top: 20px; } .q { padding: 16px 14px; } .lessons label { padding: 12px 14px; } .end .btn { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
-@media print { body { background: none; font-size: 12pt; } .bar, .end, .noprint { display: none !important; } main { padding: 0; width: 100%; } .q { break-inside: avoid; padding: 8px 0; border: 0; border-top: 1px solid #ccc; border-radius: 0; } .o { min-height: 0; padding: 2px 4px; } .q legend { font-size: 13pt; } }
+@media print { body { background: none; font-size: 12pt; } .bar, .end, .noprint { display: none !important; } main { padding: 0; width: 100%; } .q { break-inside: avoid; padding: 8px 10px; } .o { min-height: 0; padding: 2px 4px; } .q legend { font-size: 13pt; } }
 </style>
 </head>
 <body>
@@ -137,10 +144,10 @@ function start(si, title, qs, again) { T = { s: si, title, qs, a: qs.map(() => n
 /* 3 — the test sheet */
 const RING = '<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M30 6C20 1 6 6 4 19c-2 13 9 21 20 20 12-1 19-11 16-21C37 8 27 4 17 7"/></svg>';
 function sheet(q, i, a, done) {
-  return `<fieldset class="sheet q ${done ? "done" : ""}" id="q${i}" data-i="${i}"><legend>${i + 1}. ${esc(q.p)}</legend><div>${q.o.map((o, k) => {
-    const c = done ? (k === q.t ? "right" : k === a ? "wrong" : "") : "", note = !done ? "" : k === q.t ? (k === a ? "Точно" : "Точен одговор") : k === a ? "Твој одговор" : "";
+  return `<fieldset class="sheet q ${done ? "done " + (a === q.t ? "good" : "bad") : ""}" id="q${i}" data-i="${i}"><legend>${done ? `<span class="mark">${a === q.t ? "✓ Точно" : a == null ? "✗ Без одговор" : "✗ Неточно"}</span><br>` : ""}${i + 1}. ${esc(q.p)}</legend><div>${q.o.map((o, k) => {
+    const c = done ? (k === q.t ? "right" : k === a ? "wrong" : "") : "", note = !done ? "" : k === q.t ? (k === a ? "Твој одговор" : "Точен одговор") : k === a ? "Твој одговор" : "";
     return `<label class="o ${c}"><input type="radio" name="q${i}" value="${k}" ${a === k ? "checked" : ""} ${done ? "disabled" : ""}><i>${RING}${AB[k]}</i><span>${esc(o)}</span>${note ? `<u>${note}</u>` : ""}</label>`; }).join("")}</div>
-    ${done && a !== q.t ? `<p class="small src">${a == null ? "Не е одговорено. " : ""}${esc(q.l)}${q.r ? " (" + esc(page(q.r)) + ")" : ""}</p>` : ""}</fieldset>`;
+    ${done && a !== q.t ? `<p class="small src">${esc(q.l)}${q.r ? " (" + esc(page(q.r)) + ")" : ""}</p>` : ""}</fieldset>`;
 }
 function test() {
   const n = T.qs.length;
