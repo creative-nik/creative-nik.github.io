@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>База со прашања</title>
+<link rel="stylesheet" href="lib/stil.css">
+<style>
+ol.steps { padding: 0; list-style: none; margin-top: 28px; display: grid; gap: 16px; }
+ol.steps > li { padding: 20px 22px; }
+ol.steps p { margin: 6px 0 14px; }
+.now { margin-top: 8px; }
+table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+td, th { text-align: left; padding: 7px 10px 7px 0; border-top: 1px solid var(--line); vertical-align: top; }
+td:last-child, th:last-child { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; }
+.msg { margin-top: 14px; padding: 14px 16px; border-radius: 10px; background: var(--okbg); color: var(--ok); font-weight: 700; }
+.msg.err { background: var(--badbg); color: var(--bad); }
+.msg ul { margin: 6px 0 0 20px; padding: 0; font-weight: 500; }
+li .btn { margin: 0 10px 8px 0; }
+.new { color: var(--ok); font-weight: 750; }
+</style>
+</head>
+<body>
+<main>
+<h1>База со прашања</h1>
+<p class="lead">Тука се додаваат нови предмети, лекции и прашања. Прашањата се пишуваат во Excel, едно прашање во еден ред.</p>
+<p class="now" id="now"></p>
+<ol class="steps">
+  <li class="sheet"><h2>1. Отвори ја базата во Excel</h2><p>Ако ја немаш датотеката Baza_prasanja.xlsx, преземи ја тука. Ги содржи сите досегашни прашања.</p><button class="btn alt" id="dl">Преземи ја базата како Excel</button></li>
+  <li class="sheet"><h2>2. Додај нови редови</h2><p>Пишувај под последниот ред. За нова лекција напиши нов назив во колоната „Лекција“. За нов предмет напиши нов назив во колоната „Предмет“. Потоа зачувај ја датотеката.</p></li>
+  <li class="sheet"><h2>3. Провери ја датотеката</h2><p>Избери ја зачуваната Excel датотека. Прашањата се проверуваат на овој компјутер и не се праќаат никаде.</p><label class="btn" for="file">Избери Excel датотека</label><input type="file" id="file" accept=".xlsx,.xls" style="position:absolute;opacity:0;width:1px;height:1px"><div id="out" role="status"></div></li>
+  <li class="sheet"><h2>4. Објави ја новата база</h2><p>Преземи ја датотеката prasanja.js и замени ја старата во папката Quiz. За да се смени и на интернет, прикачи ја истата датотека на GitHub и потврди со „Commit changes“.</p>
+    <button class="btn" id="js" disabled>Преземи prasanja.js</button> <a class="btn alt" href="https://github.com/creative-nik/creative-nik.github.io/upload/main/kviz4" target="_blank" rel="noopener">Отвори GitHub</a></li>
+</ol>
+<p style="margin-top:24px"><a class="link" href="index.html">Кон тестовите</a></p>
+</main>
+<script src="prasanja.js"></script>
+<script src="lib/xlsx.full.min.js"></script>
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s), esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+const HEAD = ["Предмет", "Лекција", "Страни", "Прашање", "А", "Б", "В", "Г", "Точен одговор"], AB = "АБВГ";
+const OLD = window.BAZA || { predmeti: [] };
+const count = (b) => b.predmeti.reduce((x, s) => x + s.lekcii.reduce((y, l) => y + l.prasanja.length, 0), 0);
+$("#now").textContent = `Сега во базата: предмети ${OLD.predmeti.length}, лекции ${OLD.predmeti.reduce((x, s) => x + s.lekcii.length, 0)}, прашања ${count(OLD)}.`;
+let NEW = null;
+function save(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+$("#dl").onclick = () => {
+  const rows = [HEAD]; OLD.predmeti.forEach((s) => s.lekcii.forEach((l) => l.prasanja.forEach((q) => rows.push([s.ime, l.ime, l.strani || "", q.p, ...[0, 1, 2, 3].map((k) => q.o[k] || ""), AB[q.t]]))));
+  const ws = XLSX.utils.aoa_to_sheet(rows); ws["!cols"] = [22, 34, 10, 60, 32, 32, 32, 32, 15].map((w) => ({ wch: w })); ws["!autofilter"] = { ref: "A1:I" + rows.length };
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Прашања"); XLSX.writeFile(wb, "Baza_prasanja.xlsx");
+};
+const clean = (s) => String(s == null ? "" : s).replace(/\s+/g, " ").trim(), low = (s) => clean(s).toLowerCase();
+function letter(v, opts) {   // А–Г, also Latin A–D? no: B and V are easy to mix, so only Cyrillic, 1–4 or the full answer text
+  const t = clean(v).toUpperCase().replace(/[).]$/, ""), i = AB.indexOf(t === "A" ? "А" : t);
+  if (t.length === 1 && i >= 0) return i;
+  if (/^[1-4]$/.test(t)) return +t - 1;
+  return opts.findIndex((o) => o && low(o) === low(v));
+}
+function read(rows) {
+  const err = [], b = { azurirano: new Date().toISOString().slice(0, 10), predmeti: [] }, seen = new Map();
+  const h = (rows[0] || []).map(low), ix = HEAD.map((c) => h.indexOf(low(c)));
+  const no = HEAD.filter((c, i) => ix[i] < 0 && c !== "Страни" && c !== "Г" && c !== "В");
+  if (no.length) return { err: ["Во првиот ред недостигаат колоните: " + no.join(", ")], b };
+  rows.slice(1).forEach((r, k) => {
+    const g = (i) => (ix[i] < 0 ? "" : clean(r[ix[i]])), n = k + 2, all = HEAD.map((_, i) => g(i));
+    if (!all.some(Boolean)) return;
+    const [s, l, p, q] = all, opts = all.slice(4, 8), E = (m) => err.push(`Ред ${n}: ${m}`);
+    if (!s) return E("нема предмет"); if (!l) return E("нема лекција"); if (!q) return E("нема прашање");
+    const last = opts.reduce((x, o, i) => (o ? i : x), -1);
+    if (last < 1) return E("треба најмалку два одговора");
+    const o = opts.slice(0, last + 1); if (o.some((x) => !x)) return E("има празен одговор помеѓу пополнетите");
+    if (new Set(o.map(low)).size < o.length) return E("два одговори се исти");
+    const t = letter(all[8], o); if (t < 0 || t >= o.length) return E("точниот одговор треба да биде " + AB.slice(0, o.length).split("").join(", "));
+    const key = low(s) + "|" + low(l) + "|" + low(q); if (seen.has(key)) return E("истото прашање е веќе во ред " + seen.get(key)); seen.set(key, n);
+    let S = b.predmeti.find((x) => low(x.ime) === low(s)); if (!S) b.predmeti.push((S = { ime: s, lekcii: [] }));
+    let L = S.lekcii.find((x) => low(x.ime) === low(l)); if (!L) S.lekcii.push((L = { ime: l, strani: p, prasanja: [] })); else if (!L.strani && p) L.strani = p;
+    L.prasanja.push({ p: q, o, t });
+  });
+  return { err, b };
+}
+$("#file").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  NEW = null; $("#js").disabled = true; const out = $("#out");
+  try {
+    const wb = XLSX.read(await f.arrayBuffer(), { type: "array" }), ws = wb.Sheets["Прашања"] || wb.Sheets[wb.SheetNames[0]];
+    // displayed text, so that pages such as 5-8 are not lost
+    const { err, b } = read(XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: false, blankrows: true }));
+    const n = count(b), was = (s, l) => { const S = OLD.predmeti.find((x) => low(x.ime) === low(s)); const L = S && S.lekcii.find((x) => low(x.ime) === low(l)); return L ? L.prasanja.length : 0; };
+    const gone = OLD.predmeti.flatMap((s) => s.lekcii.filter((l) => !b.predmeti.some((x) => low(x.ime) === low(s.ime) && x.lekcii.some((y) => low(y.ime) === low(l.ime)))).map((l) => l.ime));
+    const tab = `<table><tr><th>Предмет</th><th>Лекција</th><th>Прашања</th></tr>${b.predmeti.map((s) => s.lekcii.map((l) => { const d = l.prasanja.length - was(s.ime, l.ime); return `<tr><td>${esc(s.ime)}</td><td>${esc(l.ime)}${was(s.ime, l.ime) ? "" : ' <span class="new">нова</span>'}</td><td>${l.prasanja.length}${d && was(s.ime, l.ime) ? ` <span class="new">(${d > 0 ? "+" : ""}${d})</span>` : ""}</td></tr>`; }).join("")).join("")}</table>`;
+    if (err.length) out.innerHTML = `<div class="msg err">Поправи го ова во Excel, зачувај и избери ја датотеката повторно:<ul>${err.slice(0, 30).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${err.length > 30 ? "и уште " + (err.length - 30) : ""}</div>`;
+    else if (!n) out.innerHTML = '<div class="msg err">Во датотеката нема прашања.</div>';
+    else { NEW = b; $("#js").disabled = false; out.innerHTML = `<div class="msg">Сè е во ред: ${n} прашања (досега ${count(OLD)}).</div>${gone.length ? `<div class="msg err">Овие лекции ги нема во датотеката и ќе се избришат: ${esc(gone.join(", "))}</div>` : ""}${tab}`; }
+  } catch (x) { out.innerHTML = `<div class="msg err">Датотеката не може да се прочита. Провери дали е Excel датотека (.xlsx).</div>`; }
+};
+function toJS(b) {
+  const J = JSON.stringify;
+  return "// База со прашања. Се прави со страницата baza.html од Excel датотеката Baza_prasanja.xlsx.\nwindow.BAZA = {\"azurirano\":" + J(b.azurirano) + ",\"predmeti\":[\n" + b.predmeti.map((s) => `{"ime":${J(s.ime)},"lekcii":[\n` + s.lekcii.map((l) => ` {"ime":${J(l.ime)},"strani":${J(l.strani || "")},"prasanja":[\n` + l.prasanja.map((q) => "  " + J(q)).join(",\n") + "\n ]}").join(",\n") + "\n]}").join(",\n") + "\n]};\n";
+}
+$("#js").onclick = () => NEW && save(new Blob([toJS(NEW)], { type: "text/javascript;charset=utf-8" }), "prasanja.js");
+</script>
+</body>
+</html>
