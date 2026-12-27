@@ -203,6 +203,25 @@ td.num { font-variant-numeric: tabular-nums; text-align: right; }
   .qzrow { grid-template-columns: 1fr; }
   .qzrow .acts { justify-content: flex-start; }
 }
+/* ---------- solo ---------- */
+button.tile { border: 0; font-family: inherit; text-align: left; width: 100%; cursor: pointer; }
+button.tile:disabled { cursor: default; }
+.tile.miss { outline: 6px solid var(--bad); opacity: .75; }
+.pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.pick button { border: 0; border-radius: 16px; background: #fff; color: var(--ink); padding: 16px 18px; text-align: left; font-weight: 800; font-size: 19px; box-shadow: 0 5px 0 rgba(0,0,0,.25); }
+.pick button small { display: block; color: var(--muted); font-size: 14px; margin-top: 6px; }
+.pickset { display: flex; gap: 12px; flex-wrap: wrap; }
+.pickset label { flex: 1 1 200px; font-weight: 800; display: flex; flex-direction: column; gap: 6px; }
+.pickset select { font-size: 18px; padding: 10px; }
+.verdict { text-align: center; font-family: var(--display); font-weight: 800; font-size: clamp(24px, 3vw, 44px); margin: 12px 0; min-height: 1.3em; }
+.verdict span { display: inline-block; padding: 4px 22px; border-radius: 40px; }
+.solofoot { display: flex; justify-content: center; margin-top: 14px; min-height: 60px; }
+#solo .qnum:first-child { white-space: nowrap; }
+#solo .qtext { font-size: clamp(22px, 3vw, 46px); }
+.miss-list { display: flex; flex-direction: column; gap: 10px; }
+.miss-list > div { background: #fff; color: var(--ink); border-radius: 12px; padding: 12px 16px; font-weight: 700; }
+.miss-list b { color: #15803d; display: block; margin-top: 4px; }
+.miss-list i { color: var(--bad); font-style: normal; display: block; margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -213,7 +232,8 @@ td.num { font-variant-numeric: tabular-nums; text-align: right; }
   <div class="center">
     <div class="logo">Квиз<span>4</span></div>
     <p style="font-size:20px; font-weight:700; margin:0;">Квиз за 4. одделение</p>
-    <a class="btn gold" href="champion/index.html" style="text-decoration:none;">🏆 Вежбај сам</a>
+    <button class="btn gold" id="soloBtn">🎮 Играј сам</button>
+    <a class="btn light" href="champion/index.html" style="text-decoration:none;">🏆 Шампион (како милионер)</a>
     <div class="card" style="display:flex; flex-direction:column; gap:12px;">
       <div style="font-weight:800; font-size:20px;">Играј со другарчиња</div>
       <label for="pinIn" style="font-weight:800;">PIN на играта</label>
@@ -372,6 +392,9 @@ td.num { font-variant-numeric: tabular-nums; text-align: right; }
   <div class="tablewrap" style="margin:16px 0;" id="resBody"></div>
   <div class="footbar"><button class="btn gold" id="resBack">Назад</button></div>
 </section>
+
+<!-- ============ SOLO ============ -->
+<section class="screen" id="solo" hidden><div id="soloBody" style="flex:1; display:flex; flex-direction:column;"></div></section>
 
 <!-- ============ PLAYER ============ -->
 <section class="screen" id="player" hidden>
@@ -883,7 +906,7 @@ async function makeStore(offline) {
 }
 
 /* ===================== UI helpers ===================== */
-const SCREENS = ["home", "hLibrary", "hEditor", "hSetup", "hLobby", "hQuestion", "hReveal", "hBoard", "hFinal", "hResults", "player"];
+const SCREENS = ["home", "hLibrary", "hEditor", "hSetup", "hLobby", "hQuestion", "hReveal", "hBoard", "hFinal", "hResults", "player", "solo"];
 function show(id) { SCREENS.forEach((s) => ($(s).hidden = s !== id)); window.scrollTo(0, 0); }
 
 let actx = null;
@@ -1541,6 +1564,95 @@ async function answer(payload) {
   await S.set(`games/${P.pin}/answers/${g.n}/${P.id}`, Object.assign({ at: TS }, payload));
 }
 
+/* ===================== SOLO: play alone, no host and no internet ===================== */
+const SO = { z: null, qs: [], i: 0, score: 0, ok: 0, streak: 0, best: 0, miss: [], lim: 30, t0: 0, timer: null, open: false, again: false };
+const BEST_KEY = "kviz4-best-v1";
+const bests = () => { try { return JSON.parse(localStorage.getItem(BEST_KEY)) || {}; } catch (e) { return {}; } };
+let soloSet = { n: "10", t: "30" };
+function soloPick() {
+  clearInterval(SO.timer); SO.open = false; document.body.style.background = "";
+  const b = bests(), opt = (v, s, c) => `<option value="${v}" ${v === c ? "selected" : ""}>${s}</option>`;
+  $("soloBody").innerHTML = `<div class="wide"><div class="libhead"><h1 style="font-size:clamp(28px,4vw,48px)">Избери квиз</h1><button class="btn ghost sm" id="soHome">Назад на почеток</button></div>
+    <div class="pickset"><label>Број на прашања<select id="soN">${opt("10", "10 прашања", soloSet.n)}${opt("all", "Сите прашања", soloSet.n)}</select></label>
+    <label>Време по прашање<select id="soT">${opt("15", "15 секунди", soloSet.t)}${opt("30", "30 секунди", soloSet.t)}${opt("60", "60 секунди", soloSet.t)}${opt("0", "Без тајмер", soloSet.t)}</select></label></div>
+    <div class="pick">${LIB.map((z, k) => `<button data-k="${k}">${esc(z.title)}<small>${z.qs.length} ${pl(z.qs.length)}${b[z.id] ? " · најдобро: " + b[z.id] + "%" : ""}</small></button>`).join("")}</div></div>`;
+  $("soHome").onclick = () => show("home");
+  $("soN").onchange = (e) => (soloSet.n = e.target.value);
+  $("soT").onchange = (e) => (soloSet.t = e.target.value);
+  $("soloBody").querySelectorAll(".pick button").forEach((x) => (x.onclick = () => {
+    const z = LIB[+x.dataset.k], good = z.qs.filter((q) => !validate(q));
+    if (!good.length) return;
+    let qs = shuffle(good.slice()); if (soloSet.n !== "all") qs = qs.slice(0, +soloSet.n);
+    soloStart(z, qs, false);
+  }));
+  show("solo");
+}
+function soloStart(z, qs, again) {
+  Object.assign(SO, { z, qs, i: 0, score: 0, ok: 0, streak: 0, best: 0, miss: [], again });
+  soloQuestion();
+}
+function soloQuestion() {
+  const Q = SO.qs[SO.i], n = SO.qs.length;
+  SO.lim = +soloSet.t ? Q.time || +soloSet.t : 0; SO.t0 = performance.now(); SO.open = true;
+  $("soloBody").innerHTML = `<div class="qhead"><div class="qnum">${SO.i + 1} / ${n}</div><div class="qnum" id="soStreak">${SO.streak > 1 ? "🔥 " + SO.streak : esc(Q.topic || "")}</div><div class="pscore" id="soScore" style="font-size:20px; font-weight:800;">${SO.score}</div></div>
+    <div class="ptimer" style="margin-top:12px; ${SO.lim ? "" : "visibility:hidden"}"><div id="soBar"></div></div>
+    <div class="qtext">${esc(Q.q)}</div><div class="verdict" id="soV"></div>
+    <div style="margin-top:auto">${isChoice(Q) ? `<div class="tiles">${Q.a.map((t, k) => `<button class="tile ${L[k]}" data-k="${k}"><span class="sh">${SHAPES[L[k]]}</span><span>${AB[k]}: ${esc(t)}</span></button>`).join("")}</div>`
+      : `<form class="pform" id="soForm" autocomplete="off"><input id="soAns" maxlength="40" placeholder="Твојот одговор" aria-label="Твојот одговор"><button class="btn gold" type="submit">Прати</button></form>`}
+    <div class="ref" id="soRef"></div><div class="solofoot" id="soFoot"></div></div>`;
+  $("soloBody").querySelectorAll(".tile").forEach((b) => (b.onclick = () => soloAnswer({ c: +b.dataset.k })));
+  if ($("soForm")) { $("soForm").onsubmit = (e) => { e.preventDefault(); const v = $("soAns").value.trim(); if (v) soloAnswer({ v }); }; $("soAns").focus(); }
+  show("solo");
+  clearInterval(SO.timer);
+  if (SO.lim) { let last = SO.lim; SO.timer = setInterval(() => {
+    if ($("solo").hidden) return clearInterval(SO.timer);
+    const left = Math.max(0, SO.lim - (performance.now() - SO.t0) / 1000), c = Math.ceil(left);
+    $("soBar").style.width = (left / SO.lim) * 100 + "%"; $("soBar").style.background = left <= 5 ? "var(--bad)" : "";
+    if (c < last && c <= 5 && c > 0) sfx.tick(); last = c;
+    if (left <= 0) soloAnswer(null);
+  }, 150); }
+}
+function soloAnswer(a) {
+  if (!SO.open) return;
+  SO.open = false; clearInterval(SO.timer);
+  const Q = SO.qs[SO.i], ok = grade(Q, a), el = (performance.now() - SO.t0) / 1000;
+  let pts = 0;
+  if (ok) { SO.ok++; SO.streak++; SO.best = Math.max(SO.best, SO.streak); pts = (SO.lim ? Math.round(1000 * (1 - Math.min(el, SO.lim) / SO.lim / 2)) : 1000) + Math.min(SO.streak - 1, 5) * 100; SO.score += pts; tone(660, 0.15); tone(880, 0.25, "triangle", 0.12, 0.12); }
+  else { SO.streak = 0; SO.miss.push({ Q, a }); tone(220, 0.35, "sawtooth", 0.06); }
+  $("soScore").textContent = SO.score; $("soStreak").textContent = SO.streak > 1 ? "🔥 " + SO.streak : Q.topic || "";
+  $("soV").innerHTML = `<span class="${ok ? "ok-bg" : "bad-bg"}">${ok ? "✓ Точно! +" + pts : a ? "✗ Не е точно" : "⏰ Времето истече!"}</span>`;
+  $("soloBody").querySelectorAll(".tile").forEach((b, k) => { b.disabled = true;
+    if (k === Q.c) { b.classList.add("right"); b.insertAdjacentHTML("beforeend", '<span class="tick">✓</span>'); }
+    else if (a && k === a.c) { b.classList.add("miss"); b.insertAdjacentHTML("beforeend", '<span class="tick">✗</span>'); } else b.classList.add("dim"); });
+  if ($("soForm")) $("soForm").outerHTML = `<div class="ansbig">✓ ${esc(ansText(Q))}</div>`;
+  $("soRef").textContent = refText(Q.ref);
+  $("soFoot").innerHTML = `<button class="btn gold" id="soNext">${SO.i === SO.qs.length - 1 ? "Види резултат" : "Следно прашање ▶"}</button>`;
+  $("soNext").onclick = () => { SO.i++; SO.i < SO.qs.length ? soloQuestion() : soloEnd(); };
+  $("soNext").focus({ preventScroll: true }); $("soNext").scrollIntoView({ block: "nearest" });
+}
+function soloEnd() {
+  const n = SO.qs.length, pc = Math.round((SO.ok / n) * 100), b = bests(), rec = !SO.again && pc > (b[SO.z.id] || 0);
+  if (rec) { b[SO.z.id] = pc; try { localStorage.setItem(BEST_KEY, JSON.stringify(b)); } catch (e) {} }
+  const given = (m) => (!m.a ? "нема одговор" : isChoice(m.Q) ? AB[m.a.c] + " – " + m.Q.a[m.a.c] : m.a.v);
+  $("soloBody").innerHTML = `<div class="wide" style="text-align:center;"><div style="font-size:80px; line-height:1;">${pc >= 90 ? "🏆" : pc >= 60 ? "🏅" : "⭐"}</div>
+    <h1 style="font-size:clamp(34px,5vw,64px)">${SO.score} поени</h1>
+    <div style="font-weight:800; font-size:24px;">Точни ${SO.ok} од ${n}${SO.best > 1 ? " · 🔥 најмногу по ред: " + SO.best : ""}</div>
+    <div class="rating" style="font-size:28px;">${rating(SO.ok, n)}${rec ? " Нов рекорд!" : ""}</div>
+    <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin:8px 0;">
+      ${SO.miss.length ? '<button class="btn gold" id="soMiss">Вежбај ги грешките (' + SO.miss.length + ')</button>' : ""}
+      <button class="btn ${SO.miss.length ? "light" : "gold"}" id="soAgain">Избери квиз</button></div>
+    ${SO.miss.length ? `<h2 style="text-align:left; font-size:26px;">Твои грешки</h2><div class="miss-list" style="text-align:left;">${SO.miss.map((m) => `<div>${esc(m.Q.q)}<i>✗ ${esc(given(m))}</i><b>✓ ${esc(ansText(m.Q))}</b><span class="small">${esc(refText(m.Q.ref))}</span></div>`).join("")}</div>` : ""}</div>`;
+  $("soAgain").onclick = soloPick;
+  if (SO.miss.length) { const again = SO.miss.map((m) => m.Q); $("soMiss").onclick = () => soloStart(SO.z, shuffle(again), true); }
+  show("solo");
+  if (pc >= 60) { sfx.fanfare(); confetti(); }
+}
+document.addEventListener("keydown", (e) => {
+  if ($("solo").hidden || !SO.open || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.target.tagName === "INPUT") return;
+  const k = "1234".indexOf(e.key), Q = SO.qs[SO.i];
+  if (k >= 0 && isChoice(Q) && k < Q.a.length) soloAnswer({ c: k });
+});
+
 /* ===================== confetti ===================== */
 function confetti() {
   const cv = document.createElement("canvas"); cv.style.cssText = "position:fixed;inset:0;z-index:50;pointer-events:none";
@@ -1559,6 +1671,7 @@ function confetti() {
 (async function boot() {
   LIB = loadLib() || samples();
   saveLib();
+  $("soloBtn").onclick = soloPick;
   $("joinBtn").onclick = join;
   $("nameIn").addEventListener("keydown", (e) => e.key === "Enter" && join());
   $("pinIn").addEventListener("keydown", (e) => e.key === "Enter" && $("nameIn").focus());
@@ -1594,7 +1707,7 @@ function confetti() {
   try { S = await makeStore(); } catch (e) { S = await makeStore(true); }   // no internet: play between windows of this computer
   if (S.mode === "demo") {
     $("modeBanner").hidden = false;
-    $("modeBanner").textContent = "Нема интернет-врска. „Вежбај сам“ работи и без интернет; за игра со други на телефони потребен е интернет.";
+    $("modeBanner").textContent = "Нема интернет-врска. „Играј сам“ и „Шампион“ работат и без интернет; за игра со други на телефони потребен е интернет.";
   }
 })();
 </script>
